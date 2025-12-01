@@ -27,3 +27,6 @@ flutter:
 
   assets:
     - assets/
+
+Error: No pubspec.yaml file found.
+

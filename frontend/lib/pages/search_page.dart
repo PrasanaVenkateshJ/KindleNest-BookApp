@@ -39,7 +39,7 @@ class _SearchPageState extends State<SearchPage> {
 
     try {
       // Replace with your backend endpoint
-      final uri = Uri.parse('http://ANAND.local:5000/api/books');
+      final uri = Uri.parse('http://127.0.0.1:5000/api/books');
       final response = await http.get(uri);
 
       if (response.statusCode != 200) {

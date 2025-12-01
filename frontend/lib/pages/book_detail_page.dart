@@ -14,7 +14,7 @@ class BookDetailPage extends StatelessWidget {
     }
 
     final imageUrl = image.startsWith('/uploads')
-        ? 'http://ANAND.local:5000$image'
+        ? 'http://127.0.0.1:5000$image'
         : image;
 
     return ClipRRect(

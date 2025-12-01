@@ -6,7 +6,7 @@ const mongoose = require("mongoose");
 const Book = require("../models/Book");
 const User = require("../models/User");
 
-const HOST = "http://ANAND.local:5000"; // Automatically resolves on LAN
+const HOST = "http://127.0.0.1:5000"; // Automatically resolves on LAN
 
 // 🖼️ Upload Image Route
 router.post("/upload", async (req, res) => {
@@ -31,6 +31,40 @@ router.post("/upload", async (req, res) => {
     res.status(500).json({ message: "Error saving image" });
   }
 });
+
+
+
+// DELETE /api/books/:id  — delete a book and its uploaded file (if present)
+router.delete("/:id", async (req, res) => {
+  try {
+    const bookId = req.params.id;
+    if (!bookId) return res.status(400).json({ message: "Invalid book id" });
+
+    const book = await Book.findById(bookId);
+    if (!book) return res.status(404).json({ message: "Book not found" });
+
+    // if image was stored as a path like /uploads/filename, try to remove file
+    if (book.image && book.image.startsWith("/uploads")) {
+      const filePath = path.join(__dirname, "..", book.image); // __dirname/routes -> ../uploads/filename
+      try {
+        if (fs.existsSync(filePath)) {
+          fs.unlinkSync(filePath);
+        }
+      } catch (fsErr) {
+        console.warn("Failed to delete image file:", fsErr);
+        // continue deletion of DB record even if file removal fails
+      }
+    }
+
+    await Book.findByIdAndDelete(bookId);
+
+    return res.status(200).json({ message: "Book deleted" });
+  } catch (err) {
+    console.error("Delete book error:", err);
+    return res.status(500).json({ message: "Server error", error: err.message });
+  }
+});
+
 
 // 📚 Add Book Route
 router.post("/add", async (req, res) => {

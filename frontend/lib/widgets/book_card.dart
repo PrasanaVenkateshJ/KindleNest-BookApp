@@ -26,7 +26,7 @@ class BookCard extends StatelessWidget {
 
     // If image is from backend (`/uploads/...`), add base URL prefix
     final imageUrl = imagePath.startsWith('/uploads')
-        ? 'http://ANAND.local:5000$imagePath'
+        ? 'http://127.0.0.1:5000$imagePath'
         : imagePath;
 
     return Image.network(

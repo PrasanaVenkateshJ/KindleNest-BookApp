@@ -15,7 +15,7 @@ class _AuthPageState extends State<AuthPage> {
   bool _obscurePassword = true;
   final _formKey = GlobalKey<FormState>();
 
-  static const String HOST = "http://ANAND.local:5000"; // Change if needed
+  static const String HOST = "http://127.0.0.1:5000"; // Change if needed
 
   final TextEditingController nameController = TextEditingController();
   final TextEditingController phoneController = TextEditingController();

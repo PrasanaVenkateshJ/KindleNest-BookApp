@@ -41,7 +41,7 @@ class _HomePageState extends State<HomePage> {
     }
 
     try {
-      final uri = Uri.parse('http://ANAND.local:5000/api/books');
+      final uri = Uri.parse('http://127.0.0.1:5000/api/books');
       final response = await http.get(uri);
 
       if (response.statusCode != 200) {
@@ -49,7 +49,7 @@ class _HomePageState extends State<HomePage> {
       }
 
       final List<dynamic> dataList = jsonDecode(response.body);
-      const host = 'http://ANAND.local:5000';
+      const host = 'http://127.0.0.1:5000';
       final data = dataList.map<Map<String, dynamic>>((bookData) {
         return {
           'id': bookData['_id'] ?? '',

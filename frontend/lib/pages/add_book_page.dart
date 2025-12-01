@@ -28,7 +28,7 @@ class _Photo {
 }
 
 class _AddBookPageState extends State<AddBookPage> {
-  static const String HOST = "http://ANAND.local:5000";
+  static const String HOST = "http://127.0.0.1:5000";
 
   final _formKey = GlobalKey<FormState>();
   final ImagePicker _picker = ImagePicker();

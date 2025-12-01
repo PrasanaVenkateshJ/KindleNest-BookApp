@@ -32,7 +32,7 @@ class _AuthPageState extends State<AuthPage> {
     if (!_formKey.currentState!.validate()) return;
 
     final url = Uri.parse(
-      'http://ANAND.local:5000/api/auth/${isLogin ? 'login' : 'register'}',
+      'http://127.0.0.1:5000/api/auth/${isLogin ? 'login' : 'register'}',
     );
 
     final body = isLogin

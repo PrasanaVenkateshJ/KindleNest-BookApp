@@ -1,3 +1,4 @@
+// frontend/lib/pages/profile_page.dart
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -26,7 +27,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _loadCurrentUser() async {
     try {
-      final uri = Uri.parse('http://ANAND.local:5000/api/users/current');
+      final uri = Uri.parse('http://127.0.0.1:5000/api/users/current');
       final response = await http.get(uri);
 
       if (response.statusCode != 200) throw Exception('Failed to load user');
@@ -34,7 +35,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
       if (!mounted) return;
       setState(() {
-        currentUser = userData;
+        currentUser = Map<String, dynamic>.from(userData as Map);
         booksGiven = userData['booksGiven'] ?? 0;
         memberSince = userData['memberSince'] ?? 'N/A';
       });
@@ -51,7 +52,7 @@ class _ProfilePageState extends State<ProfilePage> {
     try {
       final ownerId = currentUser!['_id']?.toString() ?? '';
       final currentUserName = currentUser!['name']?.toString() ?? '';
-      final uri = Uri.parse('http://ANAND.local:5000/api/books');
+      final uri = Uri.parse('http://127.0.0.1:5000/api/books');
       final response = await http.get(uri);
 
       if (response.statusCode != 200) throw Exception('Failed to fetch books');
@@ -64,8 +65,10 @@ class _ProfilePageState extends State<ProfilePage> {
       }).toList();
 
       setState(() {
-        myBooks = userBooks.map((e) => Map<String, dynamic>.from(e)).toList();
-        booksGiven = myBooks.length; // ✅ count from Mongo dynamically
+        myBooks = userBooks
+            .map((e) => Map<String, dynamic>.from(e as Map<String, dynamic>))
+            .toList();
+        booksGiven = myBooks.length;
       });
     } catch (e) {
       debugPrint('Error loading books: $e');
@@ -73,25 +76,73 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _deleteBook(String? bookId, String? title) async {
-    if (bookId == null) return;
-    try {
-      final uri = Uri.parse('http://ANAND.local:5000/api/books/$bookId');
-      final response = await http.delete(uri);
+    debugPrint('attempting delete — computed id: $bookId, title: $title');
 
-      if (response.statusCode == 200) {
+    if (bookId == null || bookId.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Invalid book id')));
+      return;
+    }
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Confirm delete'),
+        content: Text('Delete "$title"? This cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true) {
+      debugPrint('Delete cancelled by user.');
+      return;
+    }
+
+    try {
+      final uri = Uri.parse('http://127.0.0.1:5000/api/books/$bookId');
+      debugPrint('Sending DELETE to $uri');
+      final response = await http
+          .delete(uri)
+          .timeout(const Duration(seconds: 10));
+      debugPrint('Delete response: ${response.statusCode} ${response.body}');
+
+      if (response.statusCode == 200 || response.statusCode == 204) {
         setState(() {
-          myBooks.removeWhere((book) => book['_id'] == bookId);
+          myBooks.removeWhere((b) {
+            final localId = (b['id'] ?? b['_id'])?.toString() ?? '';
+            return localId == bookId;
+          });
           booksGiven = myBooks.length;
         });
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('Deleted "$title"')));
       } else {
+        // show server message if available
+        String serverMsg = response.body;
+        try {
+          final decoded = jsonDecode(response.body);
+          if (decoded is Map && decoded['message'] != null)
+            serverMsg = decoded['message'];
+        } catch (_) {}
+        debugPrint(
+          'Delete failed on server: ${response.statusCode} - $serverMsg',
+        );
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('Failed to delete "$title"')));
+        ).showSnackBar(SnackBar(content: Text('Failed to delete: $serverMsg')));
       }
-    } catch (e) {
+    } catch (e, st) {
+      debugPrint('Delete error: $e\n$st');
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Error: $e')));
@@ -132,9 +183,16 @@ class _ProfilePageState extends State<ProfilePage> {
             onPressed: () async {
               Navigator.pop(context);
               try {
-                final uri = Uri.parse(
-                  'http://ANAND.local:5000/api/users/${currentUser!['_id']}',
-                );
+                // compute id robustly
+                final id = (currentUser?['id'] ?? currentUser?['_id'])
+                    ?.toString();
+                if (id == null || id.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Invalid user id')),
+                  );
+                  return;
+                }
+                final uri = Uri.parse('http://127.0.0.1:5000/api/users/$id');
                 final response = await http.put(
                   uri,
                   headers: {'Content-Type': 'application/json'},
@@ -148,11 +206,17 @@ class _ProfilePageState extends State<ProfilePage> {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('Profile updated')),
                   );
-                  _loadCurrentUser();
+                  await _loadCurrentUser();
                 } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Failed: ${response.body}')),
-                  );
+                  String serverMsg = response.body;
+                  try {
+                    final decoded = jsonDecode(response.body);
+                    if (decoded is Map && decoded['message'] != null)
+                      serverMsg = decoded['message'];
+                  } catch (_) {}
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(SnackBar(content: Text('Failed: $serverMsg')));
                 }
               } catch (e) {
                 ScaffoldMessenger.of(
@@ -242,8 +306,6 @@ class _ProfilePageState extends State<ProfilePage> {
               ],
             ),
             const SizedBox(height: 20),
-
-            // Books count card
             Card(
               elevation: 2,
               shape: RoundedRectangleBorder(
@@ -273,8 +335,6 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
             ),
             const SizedBox(height: 16),
-
-            // Books List
             const Text(
               'Your Books',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
@@ -294,8 +354,15 @@ class _ProfilePageState extends State<ProfilePage> {
                               book['image'].toString().isNotEmpty)
                           ? (book['image'].toString().startsWith('http')
                                 ? book['image']
-                                : 'http://ANAND.local:5000${book['image']}')
+                                : 'http://127.0.0.1:5000${book['image']}')
                           : 'https://via.placeholder.com/100';
+
+                      final computedId = (book['id'] ?? book['_id'])
+                          ?.toString();
+                      debugPrint(
+                        'Book row id: $computedId title: ${book['title']}',
+                      );
+
                       return Card(
                         margin: const EdgeInsets.symmetric(vertical: 8),
                         shape: RoundedRectangleBorder(
@@ -315,14 +382,13 @@ class _ProfilePageState extends State<ProfilePage> {
                           trailing: IconButton(
                             icon: const Icon(Icons.delete, color: Colors.red),
                             onPressed: () =>
-                                _deleteBook(book['_id'], book['title']),
+                                _deleteBook(computedId, book['title']),
                           ),
                         ),
                       );
                     }).toList(),
                   ),
             const SizedBox(height: 20),
-
             Center(
               child: ElevatedButton.icon(
                 onPressed: _signOut,
