@@ -1,0 +1,55 @@
+# =============================
+# FLUTTER / FRONTEND (Flutter)
+# =============================
+
+frontend/.dart_tool/
+frontend/.idea/
+frontend/.packages
+frontend/.flutter-plugins
+frontend/.flutter-plugins-dependencies
+frontend/.pub-cache/
+frontend/build/
+frontend/.gradle/
+frontend/.fvm/
+frontend/.vscode/
+frontend/.DS_Store
+
+# iOS
+frontend/ios/Pods/
+frontend/ios/Flutter/Flutter.framework
+frontend/ios/Flutter/Flutter.podspec
+
+# Android
+frontend/android/.gradle/
+frontend/android/app/key.properties
+frontend/android/local.properties
+
+# Windows / Linux / macOS builds
+frontend/linux/
+frontend/macos/
+frontend/windows/
+
+# =============================
+# BACKEND (Node.js)
+# =============================
+
+Backend/node_modules/
+Backend/.env
+Backend/uploads/
+Backend/.DS_Store
+
+# =============================
+# GLOBAL OS FILES
+# =============================
+
+*.log
+.DS_Store
+Thumbs.db
+
+# =============================
+# GLOBAL IDE FILES
+# =============================
+
+.vscode/
+.idea/
+*.iml
